@@ -16,7 +16,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ANTICIPO = timedelta(hours=2)
-LINK_FORMAZIONE = "https://leghe.fantacalcio.it/"
 CALENDARIO = "https://fixturedownload.com/feed/json/serie-a-{anno}"
 ATTESA_MASSIMA = timedelta(hours=5)  # un job di GitHub dura al massimo 6 ore
 FILE = Path(__file__).parent / "sito" / "calendario.json"
@@ -82,7 +81,7 @@ def manda(titolo, testo, durata=7200):
     """Manda la notifica a tutti i telefoni. Restituisce (riusciti, falliti)."""
     from pywebpush import WebPushException, webpush
 
-    messaggio = json.dumps({"titolo": titolo, "testo": testo, "link": LINK_FORMAZIONE})
+    messaggio = json.dumps({"titolo": titolo, "testo": testo})
     proprietario = os.environ.get("GITHUB_REPOSITORY_OWNER", "example").lower()
     riusciti = falliti = 0
     for riga in os.environ["PUSH"].splitlines():

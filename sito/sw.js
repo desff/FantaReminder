@@ -4,11 +4,16 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", e => {
   const d = e.data.json();
   e.waitUntil(self.registration.showNotification(d.titolo, {
-    body: d.testo, icon: "icona-192.png", requireInteraction: true, data: { link: d.link },
+    body: d.testo, icon: "icona-192.png", requireInteraction: true,
   }));
 });
 
+// Apre FantaReminder: da lì il pulsante giallo porta a Leghe FC
+// (i browser permettono di aprire un'app solo dopo un tocco nella pagina).
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  e.waitUntil(self.clients.openWindow(e.notification.data.link));
+  e.waitUntil((async () => {
+    const [aperta] = await self.clients.matchAll({ type: "window" });
+    return aperta ? aperta.focus() : self.clients.openWindow("./");
+  })());
 });
