@@ -56,6 +56,13 @@
   .aiuto { margin: 12px 4px 0; color: var(--tenue); font-size: .92rem; }
   .aiuto a { color: var(--verde); font-weight: 600; }
 
+  #guida { margin-top: 14px; }
+  summary { font-weight: 700; cursor: pointer; }
+  ol { margin: 12px 0 0; padding-left: 22px; }
+  ol li { display: list-item; padding: 4px 0; border: 0; }
+  ol li b { font: inherit; font-weight: 700; color: inherit; letter-spacing: 0; }
+  .leggero { width: auto; min-height: 44px; margin: 0 4px; padding: 0; background: none; color: var(--verde); font-size: .92rem; }
+
   section { margin: 28px 20px 0; }
   h2 { font: 800 1.2rem var(--titoli); letter-spacing: -.01em; margin-bottom: 10px; }
   .carta { background: var(--carta); border-radius: 20px; padding: 18px 20px; }
@@ -66,7 +73,7 @@
 
   ul { list-style: none; padding: 4px 20px; background: var(--carta); border-radius: 20px; }
   li { display: grid; grid-template-columns: 52px 1fr; align-items: center; padding: 14px 0; }
-  li + li { border-top: 1px solid var(--linea); }
+  ul > li + li { border-top: 1px solid var(--linea); }
   li b { font: 800 1.5rem var(--titoli); color: var(--verde); letter-spacing: -.03em; }
   li strong { display: block; font-weight: 600; line-height: 1.3; }
   li small { color: var(--tenue); font-size: .92rem; }
@@ -95,6 +102,16 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </a>
     <p class="aiuto"><span id="aiuto-leghe"></span> <a id="sito-leghe" href="https://leghe.fantacalcio.it/" hidden>Usa il sito</a></p>
+    <details id="guida" class="carta" hidden>
+      <summary>Apri l'app senza passare da App Store</summary>
+      <ol>
+        <li>Apri <b>Comandi Rapidi</b> e tocca <b>+</b>.</li>
+        <li>Aggiungi l'azione <b>Apri app</b> e scegli <b>Leghe Fantacalcio</b>.</li>
+        <li>Rinomina il comando <b>LegheFC</b>, tutto attaccato, e salva.</li>
+      </ol>
+      <button id="collega">Fatto, collega il pulsante</button>
+    </details>
+    <button id="scollega" class="leggero" hidden>Non funziona? Torna ad App Store</button>
   </div>
 
   <section id="notifiche">
@@ -151,8 +168,17 @@ if (android) {
   $("aiuto-leghe").textContent = "Se si apre Play Store, tocca Apri.";
 } else if (iphone) {
   // Leghe FC non accetta link diretti alla home su iPhone: la scheda App Store ha il tasto Apri.
-  $("leghe").href = "https://apps.apple.com/it/app/id977629806";
-  $("aiuto-leghe").textContent = "Si apre App Store: tocca Apri per entrare nell'app.";
+  // Con un comando di Comandi Rapidi, creato una volta sola, si salta App Store.
+  const collega = diretto => {
+    localStorage.legheDiretta = diretto ? "1" : "";
+    $("leghe").href = diretto ? "shortcuts://run-shortcut?name=LegheFC" : "https://apps.apple.com/it/app/id977629806";
+    $("aiuto-leghe").textContent = diretto ? "Si apre con il comando LegheFC." : "Si apre App Store: tocca Apri per entrare nell'app.";
+    $("guida").hidden = diretto;
+    $("scollega").hidden = !diretto;
+  };
+  $("collega").onclick = () => collega(true);
+  $("scollega").onclick = () => collega(false);
+  collega(localStorage.legheDiretta === "1");
 } else {
   $("testo-leghe").textContent = "Apri Leghe Fantacalcio";
 }
@@ -240,6 +266,8 @@ function mostraPush(testo, attiva, copia) {
 const ATTIVE = "Attive. Se non l'hai già fatto, copia il codice e incollalo nel secret PUSH su GitHub. Non condividerlo con nessuno.";
 
 async function preparaPush() {
+  if (!isSecureContext)
+    return mostraPush("Questa è un'anteprima: le notifiche si attivano dalla versione online, che inizia con https://.");
   const installata = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   if (iphone && !installata)
     return mostraPush("Su iPhone: tocca Condividi, poi «Aggiungi alla schermata Home», e apri FantaReminder da lì.");
