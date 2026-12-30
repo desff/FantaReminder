@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d3b2a">
+<title>FantaReminder</title>
+<meta name="description" content="FantaReminder ti ricorda quando inserire la formazione.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; background: #0d3b2a; color: #f3f7ee; padding: 32px 20px;
+         font: 17px/1.5 system-ui, sans-serif; }
+  main { max-width: 440px; margin: auto; }
+  header { margin-bottom: 36px; }
+  header strong { font-size: 1.15rem; }
+  h1 { font-size: 1.5rem; line-height: 1.25; }
+  #conto { font-size: clamp(2.6rem, 14vw, 4rem); font-weight: 800; line-height: 1.1;
+           margin: 4px 0 20px; color: #d8f36a; font-variant-numeric: tabular-nums; }
+  .tenue { color: #b4cbbb; }
+  #avviso { margin-top: 4px; }
+  a.bottone { display: block; margin: 28px 0 40px; padding: 16px; border-radius: 12px; text-align: center;
+              background: #d8f36a; color: #0d3b2a; font-weight: 700; text-decoration: none; }
+  a.bottone:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  h2 { font-size: 1rem; margin-bottom: 4px; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid #2b5a45; }
+  footer { margin-top: 24px; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <header><strong>FantaReminder</strong><p class="tenue">Ti ricorda quando inserire la formazione</p></header>
+  <h1 id="titolo">Carico il calendario…</h1>
+  <p id="conto"></p>
+  <p id="quando"></p>
+  <p id="avviso" class="tenue"></p>
+  <a class="bottone" href="https://leghe.fantacalcio.it/">Inserisci la formazione</a>
+  <section id="dopo" hidden><h2>Prossime giornate</h2><ul id="lista"></ul></section>
+  <footer id="stato" class="tenue"></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const formato = opzioni => new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", ...opzioni });
+const dataOra = formato({ weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const breve = formato({ weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const soloData = formato({ day: "numeric", month: "short" });
+const ANTICIPO = 2 * 3600e3;
+let giornate = [];
+
+function mostra() {
+  const ora = Date.now();
+  const future = giornate.filter(g => new Date(g.inizio) > ora);
+  const g = future[0];
+  if (!g) {
+    $("titolo").textContent = "Nessuna giornata in programma";
+    $("conto").textContent = $("quando").textContent = $("avviso").textContent = "";
+    $("dopo").hidden = true;
+    return;
+  }
+  const inizio = new Date(g.inizio);
+  if (g.confermata) {
+    const min = Math.ceil((inizio - ora) / 60e3);
+    const gg = Math.floor(min / 1440), h = Math.floor(min / 60) % 24;
+    $("titolo").textContent = `La ${g.giornata}ª giornata inizia tra`;
+    $("conto").textContent = gg ? `${gg}g ${h}h` : `${h}h ${min % 60}m`;
+    $("quando").textContent = `${dataOra.format(inizio)}, ${g.partita}`;
+    $("avviso").textContent = inizio - ora > ANTICIPO
+      ? `Notifica: ${breve.format(new Date(inizio - ANTICIPO))}`
+      : "Mancano meno di 2 ore: controlla la formazione!";
+  } else {
+    $("titolo").textContent = `${g.giornata}ª giornata`;
+    $("conto").textContent = "Orario da definire";
+    $("quando").textContent = `Intorno al ${soloData.format(inizio)}`;
+    $("avviso").textContent = "";
+  }
+  $("lista").replaceChildren(...future.slice(1, 5).map(x => {
+    const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span");
+    a.textContent = `${x.giornata}ª`;
+    b.textContent = x.confermata ? breve.format(new Date(x.inizio)) : `${soloData.format(new Date(x.inizio))}, da definire`;
+    li.append(a, b);
+    return li;
+  }));
+  $("dopo").hidden = future.length < 2;
+}
+
+fetch("calendario.json", { cache: "no-store" })
+  .then(r => { if (!r.ok) throw r.status; return r.json(); })
+  .then(d => {
+    giornate = d.giornate;
+    const vecchio = Date.now() - new Date(d.aggiornato) > 3 * 864e5;
+    $("stato").textContent = (vecchio ? "⚠️ Calendario non aggiornato da giorni: controlla GitHub Actions. " : "")
+      + `Calendario aggiornato il ${soloData.format(new Date(d.aggiornato))}. Orari italiani.`;
+    mostra();
+    setInterval(mostra, 15e3);
+  })
+  .catch(() => { $("titolo").textContent = "Non riesco a caricare il calendario. Riprova tra poco."; });
+</script>
+</body>
+</html>

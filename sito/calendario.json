@@ -1,0 +1,233 @@
+{
+ "aggiornato": "2026-12-30",
+ "giornate": [
+  {
+   "giornata": 1,
+   "inizio": "2026-08-22T16:30:00Z",
+   "partita": "Internazionale - Monza",
+   "confermata": true
+  },
+  {
+   "giornata": 2,
+   "inizio": "2026-08-28T18:45:00Z",
+   "partita": "Milan - Venezia",
+   "confermata": true
+  },
+  {
+   "giornata": 3,
+   "inizio": "2026-09-04T18:45:00Z",
+   "partita": "Genoa - Como",
+   "confermata": true
+  },
+  {
+   "giornata": 4,
+   "inizio": "2026-09-11T18:45:00Z",
+   "partita": "Venezia - Fiorentina",
+   "confermata": true
+  },
+  {
+   "giornata": 5,
+   "inizio": "2026-09-18T18:45:00Z",
+   "partita": "Monza - Sassuolo",
+   "confermata": true
+  },
+  {
+   "giornata": 6,
+   "inizio": "2026-10-10T13:00:00Z",
+   "partita": "Genoa - Fiorentina",
+   "confermata": true
+  },
+  {
+   "giornata": 7,
+   "inizio": "2026-10-16T18:45:00Z",
+   "partita": "Frosinone - Sassuolo",
+   "confermata": true
+  },
+  {
+   "giornata": 8,
+   "inizio": "2026-10-23T18:45:00Z",
+   "partita": "Torino - Monza",
+   "confermata": true
+  },
+  {
+   "giornata": 9,
+   "inizio": "2026-10-27T17:30:00Z",
+   "partita": "Sassuolo - Lazio",
+   "confermata": true
+  },
+  {
+   "giornata": 10,
+   "inizio": "2026-10-31T14:00:00Z",
+   "partita": "Bologna - Monza",
+   "confermata": true
+  },
+  {
+   "giornata": 11,
+   "inizio": "2026-11-06T19:45:00Z",
+   "partita": "Venezia - Udinese",
+   "confermata": true
+  },
+  {
+   "giornata": 12,
+   "inizio": "2026-11-21T14:00:00Z",
+   "partita": "Como - Cagliari",
+   "confermata": true
+  },
+  {
+   "giornata": 13,
+   "inizio": "2026-11-27T19:45:00Z",
+   "partita": "Venezia - Bologna",
+   "confermata": true
+  },
+  {
+   "giornata": 14,
+   "inizio": "2026-12-04T19:45:00Z",
+   "partita": "Bologna - Roma",
+   "confermata": true
+  },
+  {
+   "giornata": 15,
+   "inizio": "2026-12-11T19:45:00Z",
+   "partita": "Udinese - Frosinone",
+   "confermata": true
+  },
+  {
+   "giornata": 16,
+   "inizio": "2026-12-18T17:30:00Z",
+   "partita": "Frosinone - Lazio",
+   "confermata": true
+  },
+  {
+   "giornata": 17,
+   "inizio": "2027-01-02T11:30:00Z",
+   "partita": "Cagliari - Genoa",
+   "confermata": true
+  },
+  {
+   "giornata": 18,
+   "inizio": "2027-01-05T17:30:00Z",
+   "partita": "Genoa - Monza",
+   "confermata": true
+  },
+  {
+   "giornata": 19,
+   "inizio": "2027-01-09T14:00:00Z",
+   "partita": "Monza - Frosinone",
+   "confermata": true
+  },
+  {
+   "giornata": 20,
+   "inizio": "2027-01-15T17:30:00Z",
+   "partita": "Parma - Internazionale",
+   "confermata": true
+  },
+  {
+   "giornata": 21,
+   "inizio": "2027-01-22T19:45:00Z",
+   "partita": "Bologna - Atalanta",
+   "confermata": true
+  },
+  {
+   "giornata": 22,
+   "inizio": "2027-01-31T00:00:00Z",
+   "partita": "Atalanta - Fiorentina",
+   "confermata": false
+  },
+  {
+   "giornata": 23,
+   "inizio": "2027-02-07T00:00:00Z",
+   "partita": "Atalanta - Lazio",
+   "confermata": false
+  },
+  {
+   "giornata": 24,
+   "inizio": "2027-02-14T00:00:00Z",
+   "partita": "Bologna - Como",
+   "confermata": false
+  },
+  {
+   "giornata": 25,
+   "inizio": "2027-02-21T00:00:00Z",
+   "partita": "Atalanta - Monza",
+   "confermata": false
+  },
+  {
+   "giornata": 26,
+   "inizio": "2027-02-28T00:00:00Z",
+   "partita": "Bologna - Lecce",
+   "confermata": false
+  },
+  {
+   "giornata": 27,
+   "inizio": "2027-03-07T00:00:00Z",
+   "partita": "Atalanta - Torino",
+   "confermata": false
+  },
+  {
+   "giornata": 28,
+   "inizio": "2027-03-14T00:00:00Z",
+   "partita": "Bologna - Napoli",
+   "confermata": false
+  },
+  {
+   "giornata": 29,
+   "inizio": "2027-03-21T00:00:00Z",
+   "partita": "Atalanta - Milan",
+   "confermata": false
+  },
+  {
+   "giornata": 30,
+   "inizio": "2027-04-04T00:00:00Z",
+   "partita": "Cagliari - Napoli",
+   "confermata": false
+  },
+  {
+   "giornata": 31,
+   "inizio": "2027-04-11T00:00:00Z",
+   "partita": "Bologna - Venezia",
+   "confermata": false
+  },
+  {
+   "giornata": 32,
+   "inizio": "2027-04-18T00:00:00Z",
+   "partita": "Atalanta - Udinese",
+   "confermata": false
+  },
+  {
+   "giornata": 33,
+   "inizio": "2027-04-25T00:00:00Z",
+   "partita": "Cagliari - Monza",
+   "confermata": false
+  },
+  {
+   "giornata": 34,
+   "inizio": "2027-05-02T00:00:00Z",
+   "partita": "Atalanta - Juventus",
+   "confermata": false
+  },
+  {
+   "giornata": 35,
+   "inizio": "2027-05-09T00:00:00Z",
+   "partita": "Fiorentina - Roma",
+   "confermata": false
+  },
+  {
+   "giornata": 36,
+   "inizio": "2027-05-16T00:00:00Z",
+   "partita": "Bologna - Frosinone",
+   "confermata": false
+  },
+  {
+   "giornata": 37,
+   "inizio": "2027-05-23T00:00:00Z",
+   "partita": "Atalanta - Lecce",
+   "confermata": false
+  },
+  {
+   "giornata": 38,
+   "inizio": "2027-05-30T00:00:00Z",
+   "partita": "Bologna - Parma",
+   "confermata": false
+  }
+ ]
+}
