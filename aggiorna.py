@@ -1,12 +1,14 @@
-"""FantaReminder: scarica il calendario di Serie A e programma su ntfy le notifiche.
+"""FantaReminder: calendario di Serie A e notifiche per la formazione.
 
-Uso:  python aggiorna.py          aggiorna calendario e programma i promemoria
+Uso:  python aggiorna.py          aggiorna sito/calendario.json
+      python aggiorna.py --invia  aspetta l'ora giusta e manda il promemoria
       python aggiorna.py --prova  manda subito una notifica di prova
-Il nome del canale ntfy va nella variabile d'ambiente NTFY_TOPIC.
+La variabile d'ambiente PUSH contiene i codici copiati dalla pagina, uno per riga.
 """
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -16,19 +18,15 @@ from zoneinfo import ZoneInfo
 ANTICIPO = timedelta(hours=2)
 LINK_FORMAZIONE = "https://leghe.fantacalcio.it/"
 CALENDARIO = "https://fixturedownload.com/feed/json/serie-a-{anno}"
-NTFY = "https://ntfy.sh"
+ATTESA_MASSIMA = timedelta(hours=5)  # un job di GitHub dura al massimo 6 ore
 FILE = Path(__file__).parent / "sito" / "calendario.json"
+INVIATI = Path(__file__).parent / "inviati.json"
 ROMA = ZoneInfo("Europe/Rome")
 GIORNI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
 
 
-def richiesta(url, dati=None, metodo=None):
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(dati).encode() if dati is not None else None,
-        method=metodo,
-        headers={"User-Agent": "FantaReminder", "Content-Type": "application/json"},
-    )
+def scarica(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "FantaReminder"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
@@ -58,52 +56,77 @@ def leggi_giornate(partite):
     return giornate
 
 
-def programma(topic, giornate, adesso):
-    """Programma le notifiche dei prossimi 3 giorni (il massimo di ntfy).
-
-    Lo stesso sequence_id sostituisce il messaggio già programmato: si può
-    rilanciare quante volte si vuole senza ricevere doppioni.
-    """
+def prossimo_promemoria(giornate, adesso, inviati):
+    """Primo promemoria da mandare: (ora di invio, chiave, titolo, testo, scadenza)."""
     for g in giornate:
         n = g["giornata"]
         inizio = datetime.fromisoformat(g["inizio"].replace("Z", "+00:00"))
         if g["confermata"]:
-            invio = inizio - ANTICIPO
+            invio, scadenza = inizio - ANTICIPO, inizio
             locale = inizio.astimezone(ROMA)
-            titolo = "FantaReminder: inserisci la formazione!"
+            titolo = "Inserisci la formazione!"
             testo = (f"La {n}ª giornata inizia {GIORNI[locale.weekday()]} "
                      f"alle {locale:%H:%M} con {g['partita']}.")
         else:
             # Orari ancora mancanti: avviso prudente il giovedì prima.
-            invio = inizio - timedelta(hours=60)
-            titolo = f"FantaReminder: orario della {n}ª giornata da controllare"
+            invio, scadenza = inizio - timedelta(hours=60), inizio
+            titolo = f"{n}ª giornata: orario da controllare"
             testo = "Non conosco ancora l'orario di inizio: controlla e inserisci la formazione."
-
-        if timedelta(minutes=1) < invio - adesso < timedelta(hours=71):
-            richiesta(NTFY, {
-                "topic": topic, "title": titolo, "message": testo, "priority": 5,
-                "click": LINK_FORMAZIONE, "delay": str(int(invio.timestamp())),
-                "sequence_id": f"giornata-{n}",
-            })
-            print(f"Giornata {n}: notifica programmata per {invio.astimezone(ROMA):%d/%m %H:%M}")
+        chiave = f"{n} {g['inizio']}"
+        if adesso < scadenza and chiave not in inviati:
+            return invio, chiave, titolo, testo, scadenza
+    return None
 
 
-def main():
-    topic = os.environ.get("NTFY_TOPIC", "").strip()
-    if not topic:
-        sys.exit("Manca NTFY_TOPIC (il nome del canale ntfy).")
+def manda(titolo, testo, durata=7200):
+    """Manda la notifica a tutti i telefoni. Restituisce (riusciti, falliti)."""
+    from pywebpush import WebPushException, webpush
 
-    if "--prova" in sys.argv:
-        richiesta(NTFY, {"topic": topic, "title": "FantaReminder funziona!", "priority": 5,
-                         "message": "Riceverai qui il promemoria 2 ore prima di ogni giornata.",
-                         "click": LINK_FORMAZIONE})
-        print("Notifica di prova inviata.")
+    messaggio = json.dumps({"titolo": titolo, "testo": testo, "link": LINK_FORMAZIONE})
+    proprietario = os.environ.get("GITHUB_REPOSITORY_OWNER", "example").lower()
+    riusciti = falliti = 0
+    for riga in os.environ["PUSH"].splitlines():
+        if not riga.strip():
+            continue
+        try:
+            codice = json.loads(riga)
+            webpush(codice["iscrizione"], messaggio, vapid_private_key=codice["chiave"],
+                    vapid_claims={"sub": f"https://{proprietario}.github.io"},
+                    ttl=max(60, int(durata)), headers={"Urgency": "high"}, timeout=30)
+            riusciti += 1
+        except (WebPushException, OSError, ValueError, KeyError) as e:
+            falliti += 1
+            stato = getattr(getattr(e, "response", None), "status_code", None)
+            # Non stampare l'errore completo: i log del repository sono pubblici.
+            print(f"::error::Invio fallito ({type(e).__name__}, stato {stato}). "
+                  "Se è 404 o 410 riattiva le notifiche dalla pagina e aggiorna il secret PUSH.")
+    return riusciti, falliti
+
+
+def invia():
+    giornate = json.loads(FILE.read_text(encoding="utf-8"))["giornate"]
+    inviati = json.loads(INVIATI.read_text(encoding="utf-8")) if INVIATI.exists() else []
+    adesso = datetime.now(timezone.utc)
+    p = prossimo_promemoria(giornate, adesso, inviati)
+    if not p or p[0] - adesso > ATTESA_MASSIMA:
+        print("Nessun promemoria nelle prossime ore.")
         return
+    invio, chiave, titolo, testo, scadenza = p
+    print(f"Promemoria alle {invio.astimezone(ROMA):%d/%m %H:%M}", flush=True)
+    while (manca := (invio - datetime.now(timezone.utc)).total_seconds()) > 0:
+        time.sleep(min(manca, 60))
+    riusciti, falliti = manda(titolo, testo, (scadenza - datetime.now(timezone.utc)).total_seconds())
+    if riusciti:
+        INVIATI.write_text(json.dumps((inviati + [chiave])[-10:]), encoding="utf-8")
+    if falliti or not riusciti:
+        sys.exit(1)
 
+
+def aggiorna():
     adesso = datetime.now(timezone.utc)
     anno = adesso.year if adesso.month >= 7 else adesso.year - 1
     try:
-        giornate = leggi_giornate(richiesta(CALENDARIO.format(anno=anno)))
+        giornate = leggi_giornate(scarica(CALENDARIO.format(anno=anno)))
     except urllib.error.HTTPError as e:
         if e.code == 404 and adesso.month in (7, 8):
             giornate = []  # nuovo calendario non ancora pubblicato
@@ -114,7 +137,20 @@ def main():
 
     FILE.write_text(json.dumps({"aggiornato": f"{adesso:%Y-%m-%d}", "giornate": giornate},
                                ensure_ascii=False, indent=1), encoding="utf-8")
-    programma(topic, giornate, adesso)
+
+
+def main():
+    if "--invia" not in sys.argv and "--prova" not in sys.argv:
+        aggiorna()
+    elif not os.environ.get("PUSH", "").strip():
+        print("::warning::Manca il secret PUSH: attiva le notifiche dalla pagina.")
+        sys.exit(1 if "--prova" in sys.argv else 0)
+    elif "--prova" in sys.argv:
+        _, falliti = manda("FantaReminder funziona!",
+                           "Riceverai qui il promemoria 2 ore prima di ogni giornata.")
+        sys.exit(1 if falliti else 0)
+    else:
+        invia()
 
 
 if __name__ == "__main__":

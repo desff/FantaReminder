@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 5,11,17,23 * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
       prova:
@@ -17,33 +17,63 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: promemoria
-
 jobs:
+  prova:
+    if: ${{ inputs.prova }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --user --break-system-packages pywebpush==2.*
+      - run: python3 aggiorna.py --prova
+        env:
+          PUSH: ${{ secrets.PUSH }}
+
   aggiorna:
     runs-on: ubuntu-latest
+    concurrency:
+      group: aggiorna
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
-    env:
-      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
     steps:
       - uses: actions/checkout@v4
-      - name: Notifica di prova
-        if: ${{ inputs.prova }}
-        run: python3 aggiorna.py --prova
-      - name: Aggiorna calendario e programma notifiche
-        run: python3 aggiorna.py
+        with:
+          ref: main
+      - run: python3 aggiorna.py
       # Il commit quotidiano evita anche che GitHub sospenda il cron per inattività.
       - name: Salva calendario
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sito/calendario.json
-          git diff --cached --quiet || { git commit -m "Aggiorna calendario"; git push; }
+          git diff --cached --quiet || { git commit -m "Aggiorna calendario"; git pull --rebase; git push; }
       - uses: actions/upload-pages-artifact@v3
         with:
           path: sito
       - uses: actions/deploy-pages@v4
         id: pages
+
+  # Parte ore prima e aspetta l'ora esatta: il cron di GitHub può tardare.
+  # Un solo job alla volta; inviati.json evita i doppioni.
+  invia:
+    needs: aggiorna
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: invia
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: pip install --user --break-system-packages pywebpush==2.*
+      - run: python3 aggiorna.py --invia
+        env:
+          PUSH: ${{ secrets.PUSH }}
+      - name: Segna come inviato
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ ! -f inviati.json ] || git add inviati.json
+          git diff --cached --quiet || { git commit -m "Promemoria inviato"; git pull --rebase; git push; }

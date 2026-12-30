@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0d3b2a">
 <title>FantaReminder</title>
 <meta name="description" content="FantaReminder ti ricorda quando inserire la formazione.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
 <style>
   * { box-sizing: border-box; margin: 0; }
@@ -22,6 +24,11 @@
   a.bottone { display: block; margin: 28px 0 40px; padding: 16px; border-radius: 12px; text-align: center;
               background: #d8f36a; color: #0d3b2a; font-weight: 700; text-decoration: none; }
   a.bottone:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #notifiche { margin-bottom: 40px; }
+  #notifiche p { margin-bottom: 12px; }
+  button { padding: 12px 18px; border: 2px solid #d8f36a; border-radius: 12px; background: none; color: #d8f36a;
+           font: inherit; font-weight: 700; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   h2 { font-size: 1rem; margin-bottom: 4px; }
   ul { list-style: none; padding: 0; }
   li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid #2b5a45; }
@@ -36,6 +43,12 @@
   <p id="quando"></p>
   <p id="avviso" class="tenue"></p>
   <a class="bottone" href="https://leghe.fantacalcio.it/">Inserisci la formazione</a>
+  <section id="notifiche">
+    <h2>Notifiche su questo telefono</h2>
+    <p id="stato-push" class="tenue"></p>
+    <button id="attiva" hidden>Attiva le notifiche</button>
+    <button id="copia" hidden>Copia il codice</button>
+  </section>
   <section id="dopo" hidden><h2>Prossime giornate</h2><ul id="lista"></ul></section>
   <footer id="stato" class="tenue"></footer>
 </main>
@@ -95,6 +108,65 @@ fetch("calendario.json", { cache: "no-store" })
     setInterval(mostra, 15e3);
   })
   .catch(() => { $("titolo").textContent = "Non riesco a caricare il calendario. Riprova tra poco."; });
+
+// --- Notifiche ---
+// Le chiavi nascono qui sul telefono; il codice copiato va nel secret PUSH di GitHub.
+const base64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+async function creaChiavi() {
+  const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+  return { pubblica: await crypto.subtle.exportKey("raw", k.publicKey),
+           privata: (await crypto.subtle.exportKey("jwk", k.privateKey)).d };
+}
+
+function mostraPush(testo, attiva, copia) {
+  $("stato-push").textContent = testo;
+  $("attiva").hidden = !attiva;
+  $("copia").hidden = !copia;
+}
+
+const ATTIVE = "Attive. Se non l'hai già fatto, copia il codice e incollalo nel secret PUSH su GitHub. Non condividerlo con nessuno.";
+
+async function preparaPush() {
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installata = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  if (iphone && !installata)
+    return mostraPush("Su iPhone: tocca Condividi, poi «Aggiungi alla schermata Home», e apri FantaReminder da lì.");
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
+    return mostraPush("Questo browser non supporta le notifiche. Aggiorna il telefono o usa Chrome.");
+  await navigator.serviceWorker.register("sw.js");
+  const reg = await navigator.serviceWorker.ready;
+  const iscrizione = await reg.pushManager.getSubscription();
+  if (iscrizione && localStorage.codice && JSON.parse(localStorage.codice).iscrizione.endpoint === iscrizione.endpoint)
+    return mostraPush(ATTIVE, false, true);
+  mostraPush("Ricevi un promemoria 2 ore prima di ogni giornata.", true);
+}
+
+$("attiva").onclick = async () => {
+  try {
+    if (await Notification.requestPermission() !== "granted")
+      return mostraPush("Hai bloccato le notifiche: riattivale dalle impostazioni del telefono per FantaReminder.", true);
+    const reg = await navigator.serviceWorker.ready;
+    await (await reg.pushManager.getSubscription())?.unsubscribe();
+    const chiavi = await creaChiavi();
+    const iscrizione = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chiavi.pubblica });
+    localStorage.codice = JSON.stringify({ iscrizione, chiave: chiavi.privata });
+    mostraPush(ATTIVE, false, true);
+  } catch (e) {
+    mostraPush(`Attivazione non riuscita (${e.name}). Riprova.`, true);
+  }
+};
+
+$("copia").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(localStorage.codice);
+    $("copia").textContent = "Codice copiato";
+    setTimeout(() => { $("copia").textContent = "Copia il codice"; }, 2000);
+  } catch { prompt("Copia questo codice:", localStorage.codice); }
+};
+
+preparaPush().catch(() => mostraPush("Non riesco a preparare le notifiche. Ricarica la pagina."));
 </script>
 </body>
 </html>
