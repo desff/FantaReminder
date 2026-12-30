@@ -162,10 +162,11 @@ function maglia(squadra) {
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const android = /Android/.test(navigator.userAgent);
 if (android) {
-  // Apre l'app; se non è installata o non risponde al link, porta alla sua scheda su Play Store.
+  // Oggi l'app non accetta link dal browser (provato), quindi si finisce sulla sua scheda Play Store.
+  // Se in futuro li accetterà, questo link la aprirà direttamente.
   const store = encodeURIComponent("https://play.google.com/store/apps/details?id=it.quadronica.leghe");
   $("leghe").href = `intent://leghe.fantacalcio.it/#Intent;scheme=https;package=it.quadronica.leghe;S.browser_fallback_url=${store};end`;
-  $("aiuto-leghe").textContent = "Se si apre Play Store, tocca Apri.";
+  $("aiuto-leghe").textContent = "Si apre Play Store: tocca Apri per entrare nell'app.";
 } else if (iphone) {
   // Leghe FC non accetta link diretti alla home su iPhone: la scheda App Store ha il tasto Apri.
   // Con un comando di Comandi Rapidi, creato una volta sola, si salta App Store.

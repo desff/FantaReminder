@@ -27,8 +27,8 @@ non è ancora noto, arriva un avviso il giovedì prima.
 Se un invio fallisce, l'esecuzione risulta fallita in Actions: di solito basta riattivare
 le notifiche dalla pagina e aggiornare il secret `PUSH`.
 
-La notifica apre FantaReminder; il pulsante giallo porta a Leghe FC. Su Android richiama
-direttamente l'app; su iPhone passa da App Store oppure, seguendo la guida nella pagina, da un
+La notifica apre FantaReminder; il pulsante giallo porta a Leghe FC. Su Android passa
+da Play Store (tasto **Apri**); su iPhone passa da App Store oppure, seguendo la guida nella pagina, da un
 comando di Comandi Rapidi chiamato `LegheFC`.
 
 L'anticipo di 2 ore si cambia in cima ad `aggiorna.py` e in `sito/index.html`.
